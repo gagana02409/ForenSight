@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InvestigationStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum EvidenceType {
+  DISK_IMAGE
+  DOCUMENT
+  IMAGE
+  VIDEO
+  LOG
+  OTHER
+}
+
+enum EvidencePriority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum IntegrityStatus {
+  PENDING
+  VERIFIED
+  INTEGRITY_ISSUE
+}
+
+model Investigation {
+  id          String              @id @default(cuid())
+  caseNumber  String              @unique
+  title       String
+  description String?
+  status      InvestigationStatus @default(OPEN)
+  examiner    String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  evidence        EvidenceItem[]
+  auditLogs       AuditLog[]
+  autopsyImports  AutopsyImport[]
+  autopsyFindings AutopsyFinding[]
+}
+
+model EvidenceItem {
+  id              String @id @default(cuid())
+  investigationId String
+
+  name         String
+  description  String?
+  evidenceType EvidenceType @default(OTHER)
+
+  originalFilename String?
+  storedFilename   String?
+  storagePath      String?
+
+  sha256        String?
+  fileSizeBytes BigInt?
+  mimeType      String?
+
+  importedAt              DateTime          @default(now())
+  verifiedAt              DateTime?
+  integrityStatus         IntegrityStatus   @default(PENDING)
+  suggestedPriority       EvidencePriority  @default(MEDIUM)
+  suggestedPriorityReason String?
+  manualPriority          EvidencePriority?
+  manualPriorityReason    String?
+
+  investigation Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+
+  @@index([investigationId])
+  @@index([sha256])
+}
+
+model AuditLog {
+  id              String   @id @default(cuid())
+  investigationId String?
+  action          String
+  details         Json?
+  createdAt       DateTime @default(now())
+
+  investigation Investigation? @relation(fields: [investigationId], references: [id], onDelete: SetNull)
+
+  @@index([investigationId])
+  @@index([createdAt])
+}
+
+model AutopsyImport {
+  id              String @id @default(cuid())
+  investigationId String
+
+  originalFilename String
+  fileSha256       String?
+  importStatus     String  @default("COMPLETED")
+
+  totalRows    Int @default(0)
+  importedRows Int @default(0)
+  skippedRows  Int @default(0)
+
+  createdAt DateTime @default(now())
+
+  investigation Investigation    @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  findings      AutopsyFinding[]
+
+  @@index([investigationId])
+  @@index([createdAt])
+}
+
+model AutopsyFinding {
+  id              String @id @default(cuid())
+  investigationId String
+  importId        String
+
+  sourceRecordId String?
+  sourceModule   String?
+  artifactType   String?
+  category       String?
+  title          String
+  description    String?
+  filePath       String?
+  dataSource     String?
+  eventTime      DateTime?
+
+  rawData Json?
+
+  createdAt DateTime @default(now())
+
+  investigation Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  autopsyImport AutopsyImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([investigationId])
+  @@index([importId])
+  @@index([eventTime])
+  @@index([category])
+}

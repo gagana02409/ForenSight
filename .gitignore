@@ -1,0 +1,40 @@
+﻿# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+.vite/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Forensic disk images and raw evidence
+*.E01
+*.e01
+*.dd
+*.raw
+*.img
+
+# Local test files
+audit-test.txt
+test-evidence.txt
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local Autopsy test data
+apps/api/test-data/
